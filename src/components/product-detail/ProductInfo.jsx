@@ -1,6 +1,7 @@
 import { Eye, Heart, ShoppingCart, Star } from "lucide-react";
 import { useDispatch } from "react-redux";
 import { useState } from "react";
+import { toast } from "react-toastify";
 import { addToCart } from "../../store/actions/shoppingCartActions";
 
 const colorOptions = ["#23A6F0", "#2DC071", "#E77C40", "#252B42"];
@@ -10,8 +11,21 @@ export default function ProductInfo({ product }) {
 
   const [added, setAdded] = useState(false);
 
+  const outOfStock = !(product.stock > 0);
+
   const handleAddToCart = () => {
-    dispatch(addToCart(product));
+    const result = dispatch(addToCart(product));
+
+    if (!result?.added) {
+      toast.error(
+        result?.reason === "STOCK_LIMIT"
+          ? `Only ${product.stock} item(s) available in stock.`
+          : "This product is out of stock.",
+        { toastId: `stock-${product.id}` },
+      );
+      return;
+    }
+
     setAdded(true);
 
     setTimeout(() => {
@@ -49,8 +63,8 @@ export default function ProductInfo({ product }) {
 
       <p className="mt-[5px] text-[14px] font-bold text-[#737373]">
         Availability :{" "}
-        <span className="text-[#23A6F0]">
-          {product.stock > 0 ? "In Stock" : "Out of Stock"}
+        <span className={outOfStock ? "text-red-500" : "text-[#23A6F0]"}>
+          {outOfStock ? "Out of Stock" : "In Stock"}
         </span>
       </p>
 
@@ -75,13 +89,16 @@ export default function ProductInfo({ product }) {
         <button
           type="button"
           onClick={handleAddToCart}
-          className={`flex h-[44px] items-center justify-center gap-2 rounded-[5px] px-5 text-[14px] font-bold transition-all duration-300 ${
+          disabled={outOfStock}
+          className={`flex h-[44px] disabled:cursor-not-allowed disabled:opacity-50 items-center justify-center gap-2 rounded-[5px] px-5 text-[14px] font-bold transition-all duration-300 ${
             added
               ? "bg-[#737373] text-white hover:bg-[#737373]"
               : "bg-[#23A6F0] text-white hover:bg-[#1b8ed1]"
           }`}
         >
-          {added ? (
+          {outOfStock ? (
+            "Out of Stock"
+          ) : added ? (
             "✓ Added!"
           ) : (
             <>
@@ -98,7 +115,8 @@ export default function ProductInfo({ product }) {
         <button
           type="button"
           onClick={handleAddToCart}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E8E8E8] bg-white"
+          disabled={outOfStock}
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E8E8E8] bg-white disabled:cursor-not-allowed disabled:opacity-50"
         >
           <ShoppingCart size={20} />
         </button>

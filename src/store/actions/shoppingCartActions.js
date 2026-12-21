@@ -39,6 +39,16 @@ export const addToCart = (product) => {
 
     const existingItem = cart.find((item) => item.product.id === product.id);
 
+    // Stokta olmayan ürün sepete eklenemez.
+    if (!(product.stock > 0)) {
+      return { added: false, reason: "OUT_OF_STOCK" };
+    }
+
+    // Sepetteki adet stok sayısına ulaştıysa daha fazla eklenemez.
+    if (existingItem && existingItem.count >= product.stock) {
+      return { added: false, reason: "STOCK_LIMIT" };
+    }
+
     let updatedCart;
 
     // Ürün sepette varsa count değerini artır yoksa yeni item olarak ekle
@@ -62,6 +72,8 @@ export const addToCart = (product) => {
     // hem localStorage'a kaydeder hem Redux cart state'ini güncelle
     saveCartToLocalStorage(updatedCart, user);
     dispatch(setCart(updatedCart));
+
+    return { added: true };
   };
 };
 
