@@ -8,6 +8,10 @@ export const login = (data) => {
   return api.post("/login", data);
 };
 
+export const googleLogin = (idToken) => {
+  return api.post("/auth/google", { id_token: idToken });
+};
+
 export const verify = () => {
   return api.get("/verify");
 };

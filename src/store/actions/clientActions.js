@@ -10,7 +10,7 @@ import {
 
 import { loadCartFromLocalStorage, setCart } from "./shoppingCartActions";
 import { getRoles } from "../../services/roleService";
-import { login, verify } from "../../services/authService";
+import { googleLogin, login, verify } from "../../services/authService";
 import {
   addAddress,
   deleteAddress,
@@ -102,41 +102,52 @@ export const fetchRolesIfNeeded = () => {
   };
 };
 
+// Login / Google login sonrası ortak oturum kurulumu:
+// kullanıcıyı Redux'a yazar, sepeti yükler, token'ı axios'a ve (istenirse) localStorage'a koyar.
+const startSession = (dispatch, data, rememberMe) => {
+  const { token, ...userWithoutToken } = data;
+
+  dispatch(setUser(userWithoutToken));
+  dispatch(loadCartFromLocalStorage());
+
+  if (token) {
+    setAuthToken(token);
+  }
+
+  if (rememberMe && token) {
+    localStorage.setItem("token", token);
+  }
+
+  toast.success("Login successful.", {
+    className: "!bg-[#F3FFF7] !border !border-[#4CAF50] !text-[#4CAF50]",
+  });
+};
+
 export const loginUser = (loginData, rememberMe) => {
   return async (dispatch) => {
     try {
-      // Login bilgileri API'ye gönderilir.
       const response = await login(loginData);
-
-      // API'den gelen response içinden token ayrılır,
-      // kalan kullanıcı bilgileri userWithoutToken olarak tutulur.
-      const { token, ...userWithoutToken } = response.data;
-
-      // Kullanıcı bilgisi Redux store'a kaydedilir.
-      dispatch(setUser(userWithoutToken));
-
-      // localStorage'da kayıtlı sepet varsa Redux cart state'ine yüklenir.
-      dispatch(loadCartFromLocalStorage());
-
-      // Token geldiyse axios Authorization header'a eklenir.
-      // Böylece sonraki auth gerektiren isteklerde token otomatik gönderilir.
-      if (token) {
-        setAuthToken(token);
-      }
-
-      // Kullanıcı "Remember me" seçtiyse token localStorage'a kaydedilir.
-      if (rememberMe && token) {
-        localStorage.setItem("token", token);
-      }
-
-      toast.success("Login successful.", {
-        className: "!bg-[#F3FFF7] !border !border-[#4CAF50] !text-[#4CAF50]",
-      });
-
+      startSession(dispatch, response.data, rememberMe);
       return response.data;
-
     } catch (error) {
       toast.error("Invalid email or password.", {
+        className: "!bg-[#FFF3F3] !border !border-[#F44336] !text-[#F44336]",
+      });
+
+      throw error;
+    }
+  };
+};
+
+// Google Identity Services'ten alınan ID token ile giriş yapar.
+export const loginWithGoogle = (idToken, rememberMe) => {
+  return async (dispatch) => {
+    try {
+      const response = await googleLogin(idToken);
+      startSession(dispatch, response.data, rememberMe);
+      return response.data;
+    } catch (error) {
+      toast.error("Google sign-in failed. Please try again.", {
         className: "!bg-[#FFF3F3] !border !border-[#F44336] !text-[#F44336]",
       });
 
