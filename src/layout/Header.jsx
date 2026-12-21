@@ -15,6 +15,7 @@ import { useDispatch, useSelector } from "react-redux";
 import Gravatar from "react-gravatar";
 
 import { logoutUser } from "../store/actions/clientActions";
+import { isAdmin } from "../utils/roles";
 import { getCategoryPath } from "../utils/formatters";
 
 export default function Header() {
@@ -167,6 +168,15 @@ const menCategories = categories.filter(
                 </button>
 
                 <div className="invisible absolute right-0 top-full z-50 mt-2 w-[180px] rounded-[8px] bg-white py-2 opacity-0 shadow-lg transition-all duration-200 group-hover:visible group-hover:opacity-100">
+                  {isAdmin(user) && (
+                    <Link
+                      to="/admin"
+                      className="block px-4 py-2 text-[13px] font-bold text-[#23A6F0] hover:bg-[#FAFAFA]"
+                    >
+                      Admin Panel
+                    </Link>
+                  )}
+
                   <Link
                     to="/orders"
                     className="block px-4 py-2 text-[13px] font-bold text-[#737373] hover:bg-[#FAFAFA] hover:text-[#23A6F0]"
